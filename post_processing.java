@@ -25,10 +25,13 @@ import star.screenplay.operations.vis.*;
 import star.screenplay.vis.*;
 import star.flow.*;
 
+
 import javax.json.Json;
 import javax.json.JsonObject;
 import javax.json.JsonReader;
 import javax.json.JsonArray;
+import javax.json.JsonValue;
+
 /* -------------------------------------------------------------------------- */
 // post_processing.java
 public class post_processing extends StarMacro {
@@ -36,9 +39,7 @@ public class post_processing extends StarMacro {
   private Simulation simulation;                  
   private Region region_FormulaStudentCar;
   //Boundaries
-  private Boundary boundary_bodyworkL100;
-  private Boundary boundary_bodyworkL101;
-  private Boundary boundary_wheelsL20;
+  private Map<String, Boundary> boundariesMap = new LinkedHashMap();
   private Boundary[] boundaries;
   //Plane Sections
   private PlaneSection Plane_XY;
@@ -123,7 +124,7 @@ public class post_processing extends StarMacro {
       }
   }
 
- private void ScreenPlays(ScreenPlayParam p)
+  private void ScreenPlays(ScreenPlayParam p)
   {
     Screenplay screenplay = 
         simulation.get(ScreenplayManager.class).createScreenplay(p.scene);
@@ -209,8 +210,8 @@ public class post_processing extends StarMacro {
         // Get the region for the Formula Student Cat            
         region_FormulaStudentCar = simulation.getRegionManager().getRegion("FormulaStudentCar");
         // Initialize all boundaries
-        initBoundaries();
-        boundaries = new Boundary[] {boundary_bodyworkL100,boundary_bodyworkL101,boundary_wheelsL20};
+        initBoundaries(config);
+        boundaries = boundariesMap.values().toArray(new Boundary[0]);
         // Initialize the Field Functions
         FieldFunctions(config);
         // Create the derived parts (plane sections)
@@ -232,12 +233,12 @@ public class post_processing extends StarMacro {
         
         // Rear axle forece coefficient report
         ExpressionReport expressionReport_1 = 
-          simulation.getReportManager().create("star.base.report.ExpressionReport");
+          simulation.getReportManager().createReport(ExpressionReport.class);
         expressionReport_1.setDefinition("-${CoP_Y0_X}*${CL_A}/1.54\n");
         expressionReport_1.setPresentationName("CLR_A");
         // Front axle forece coefficient report
         ExpressionReport expressionReport_2 = 
-          simulation.getReportManager().create("star.base.report.ExpressionReport");
+          simulation.getReportManager().createReport(ExpressionReport.class);
         expressionReport_2.setDefinition("(${CoP_Y0_X}-1.54)*${CL_A}/1.54\n");
         expressionReport_2.setPresentationName("CLF_A");
 
@@ -282,7 +283,7 @@ public class post_processing extends StarMacro {
         // Pressure Coefficients for sweep planes
         SceneParam pxy = new SceneParam("Scalar_PC_Plane_XY_Sweep",
               new Boundary[] {}, new PlaneSection[] {Plane_XY},
-              "PressureCoefficient",1,0.25,0.25,true,
+              "PressureCoefficient",20,0.25,0.25,true,
               new double[] {1.0, 0.0, 0.0},                               
               new double[] {0.0, 1.0, 0.0},                                  
               new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376}, 
@@ -359,6 +360,39 @@ public class post_processing extends StarMacro {
             new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);       
         Scene Scalar_TPC_Surface=Scalar_Scene(tpc_s,config);
 
+
+
+        SceneParam mxy = new SceneParam("Mesh_Plane_XY_Sweep",
+          new Boundary[] {}, new PlaneSection[] {Plane_XY},
+          "", 0, 0, 0, true,
+          new double[] {1.0, 0.0, 0.0},
+          new double[] {0.0, 1.0, 0.0},
+          new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376},
+          new double[] {0.0, 1.0, 0.0},
+          new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);
+        SceneParam mxz = new SceneParam("Mesh_Plane_XZ_Sweep",
+          new Boundary[] {}, new PlaneSection[] {Plane_XZ},
+          "", 0, 0, 0, false,
+          new double[] {1.0, 0.0, 0.0},
+          new double[] {0.0, 0.0, 1.0},
+          new double[] {-0.026332151265919118, 17.74828759089466, 1.4235777041461664},
+          new double[] {0.0, 0.0, 1.0},
+          new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792);
+        SceneParam myz = new SceneParam("Mesh_Plane_YZ_Sweep",
+          new Boundary[] {}, new PlaneSection[] {Plane_YZ},
+          "", 0, 0, 0, true,
+          new double[] {0.0, 1.0, 0.0},
+          new double[] {0.0, 0.0, 1.0},
+          new double[] {6.407300692987433, 0.06634924768046527, 0.7160578966233986},
+          new double[] {0.0, 0.0, 1.0},
+          new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953);
+
+        Scene Mesh_Plane_XY_Sweep = Mesh_Scene(mxy, config);
+        Scene Mesh_Plane_XZ_Sweep = Mesh_Scene(mxz, config);
+        Scene Mesh_Plane_YZ_Sweep = Mesh_Scene(myz, config);
+
+
+
         simulation.getSceneManager().getGroupsManager().createGroup("PC");
          ((ClientServerObjectGroup) simulation.getSceneManager().getGroupsManager().getObject("PC")).getGroupsManager().groupObjects("PC", new ArrayList<>(Arrays.<ClientServerObject>asList(Scalar_PC_Plane_XY_Sweep, Scalar_PC_Plane_XZ_Sweep, Scalar_PC_Plane_YZ_Sweep, Scalar_PC_Surface)));
         simulation.getSceneManager().getGroupsManager().createGroup("TPC");
@@ -373,18 +407,19 @@ public class post_processing extends StarMacro {
         ScreenPlays(spyz);
 
         }
-      
-
-
-
-        
+            
 
 /* ------------------------ Initialize the boundaries ----------------------- */
- private void initBoundaries() {
-    boundary_bodyworkL100 = region_FormulaStudentCar.getBoundaryManager().getBoundary("BODYWORK.L100");
-    boundary_bodyworkL101 = region_FormulaStudentCar.getBoundaryManager().getBoundary("BODYWORK.L101");
-    boundary_wheelsL20   = region_FormulaStudentCar.getBoundaryManager().getBoundary("WHEELS.L20");
-  }
+private void initBoundaries(JsonObject config) {
+    JsonArray arr = config.getJsonObject("PostProcessing").getJsonArray("boundaries");
+    for (JsonValue v : arr) {
+        JsonObject item = (JsonObject) v;
+        String key = item.getString("key");
+        String name = item.getString("name");
+        Boundary b = region_FormulaStudentCar.getBoundaryManager().getBoundary(name);
+        boundariesMap.put(key, b);
+    }
+}
 
   private JsonObject verify_json() {
     Path configPath = Paths.get(resolvePath("case.json")).toAbsolutePath().normalize();
@@ -406,19 +441,19 @@ public class post_processing extends StarMacro {
     
 
     Plane_XY = 
-      (PlaneSection) simulation.getPartManager().createImplicitPart(new ArrayList<>(Collections.<NamedObject>emptyList()), new DoubleVector(new double[] {0.0, 0.0, 1.0}), new DoubleVector(new double[] {0.0, 0.0, min_z}), 0, 1, new DoubleVector(new double[] {0.0}), null);
+      (PlaneSection) simulation.getPartManager().createImplicitPart(new NeoObjectVector(new Object[] {}), new DoubleVector(new double[] {0.0, 0.0, 1.0}), new DoubleVector(new double[] {0.0, 0.0, min_z}), 0, 1, new DoubleVector(new double[] {0.0}));
     Plane_XY.getInputParts().setQuery(null);
     Plane_XY.getInputParts().setObjects(region_FormulaStudentCar);
     
 
     Plane_XZ = 
-      (PlaneSection) simulation.getPartManager().createImplicitPart(new ArrayList<>(Collections.<NamedObject>emptyList()), new DoubleVector(new double[] {0.0, 1.0, 0.0}), new DoubleVector(new double[] {0.0, min_y, 0.0}), 0, 1, new DoubleVector(new double[] {0.0}), null);
+      (PlaneSection) simulation.getPartManager().createImplicitPart(new NeoObjectVector(new Object[] {}), new DoubleVector(new double[] {0.0, 1.0, 0.0}), new DoubleVector(new double[] {0.0, min_y, 0.0}), 0, 1, new DoubleVector(new double[] {0.0}));
 
     Plane_XZ.getInputParts().setQuery(null);
     Plane_XZ.getInputParts().setObjects(region_FormulaStudentCar);
 
     Plane_YZ = 
-      (PlaneSection) simulation.getPartManager().createImplicitPart(new ArrayList<>(Collections.<NamedObject>emptyList()), new DoubleVector(new double[] {1.0, 0.0, 0.0}), new DoubleVector(new double[] {min_x, 0.0, 0.0}), 0, 1, new DoubleVector(new double[] {0.0}), null);
+      (PlaneSection) simulation.getPartManager().createImplicitPart(new NeoObjectVector(new Object[] {}), new DoubleVector(new double[] {1.0, 0.0, 0.0}), new DoubleVector(new double[] {min_x, 0.0, 0.0}), 0, 1, new DoubleVector(new double[] {0.0}));
 
     Plane_YZ.getInputParts().setQuery(null);
     Plane_YZ.getInputParts().setObjects(region_FormulaStudentCar);
@@ -432,7 +467,7 @@ public class post_processing extends StarMacro {
   private void Geometry_Scene(JsonObject config)
   {
     
-    simulation.getSceneManager().createGeometryScene("Geometry Scene","Outline","Surface",0,null);
+    simulation.getSceneManager().createGeometryScene("Geometry Scene","Outline","Surface",0);
 
     Scene Geo_Scene_Planes = simulation.getSceneManager().getScene("Geometry Scene 1");
     PartDisplayer Outline_1 = 
@@ -441,13 +476,17 @@ public class post_processing extends StarMacro {
     PartDisplayer Surface_1 = 
     ((PartDisplayer) Geo_Scene_Planes.getDisplayerManager().getObject("Surface 1"));
     Surface_1.getInputParts().setQuery(null);
-    Surface_1.getInputParts().setObjects(boundary_bodyworkL100, boundary_bodyworkL101, boundary_wheelsL20, Plane_XY, Plane_XZ, Plane_YZ);
+
+    List<NamedObject> parts = new ArrayList<>(Arrays.asList(boundaries));
+    parts.addAll(Arrays.asList(Plane_XY, Plane_XZ, Plane_YZ));
+    Surface_1.getInputParts().setObjects(parts.toArray(new NamedObject[0]));
+
     Geo_Scene_Planes.getCurrentView().setInput(new DoubleVector(new double[] {1.2250540246782942, 0.7592745041476743, 0.7966067948106756}), new DoubleVector(new double[] {10.25645524801995, -22.91452925054066, 7.316052195332163}), new DoubleVector(new double[] {-0.08732152603594914, 0.2333868801547426, 0.9684552210931716}), 4.959849764688727, 1, 30.0);
   }
 
   private Scene Scalar_Scene(SceneParam p, JsonObject config)
   {
-    simulation.getSceneManager().createVectorScene("Vector Scene", "Outline", "Vector", null);
+    simulation.getSceneManager().createVectorScene("Vector Scene", "Outline", "Vector");
     Scene scene = simulation.getSceneManager().getScene("Vector Scene 1");
     scene.setPresentationName(p.sceneName);
     PartDisplayer Outline_1 = 
@@ -482,8 +521,8 @@ public class post_processing extends StarMacro {
     //LIC Setting
     LICSettings lICSettings_0 = 
     Vector_1.getLICSettings();
-    lICSettings_0.setLineLength(p.licLength);
-    lICSettings_0.setNoiseFrequency(p.licNoiseFrequency);
+    lICSettings_0.setNumberOfSteps((int)p.licLength);
+    lICSettings_0.setStepSize(p.licNoiseFrequency);
     lICSettings_0.setIntensity(p.licIntensity);
     CurrentView currentView_6 = 
       scene.getCurrentView();
@@ -513,10 +552,50 @@ public class post_processing extends StarMacro {
     return scene;
   }
 
+  private Scene Mesh_Scene(SceneParam p, JsonObject config)
+  {
+      simulation.getSceneManager().createGeometryScene("Mesh Scene", "Outline", "Mesh",1);
+      Scene scene = simulation.getSceneManager().getScene("Mesh Scene 1");
+      scene.setPresentationName(p.sceneName);
+
+      PartDisplayer Outline_1 =
+        ((PartDisplayer) scene.getDisplayerManager().getObject("Outline 1"));
+      Outline_1.setVisibilityOverrideMode(DisplayerVisibilityOverride.HIDE_ALL_PARTS);
+
+      PartDisplayer Mesh_1 =
+        ((PartDisplayer) scene.getDisplayerManager().getObject("Mesh 1"));
+      Mesh_1.getInputParts().setQuery(null);
+
+      List<NamedObject> allParts = new ArrayList<>();
+      if (p.boundaryName != null) {
+          allParts.addAll(Arrays.asList(p.boundaryName));
+      }
+      if (p.planeName != null) {
+          allParts.addAll(Arrays.asList(p.planeName));
+      }
+      Mesh_1.getInputParts().setObjects(allParts.toArray(new NamedObject[0]));
+
+      //Mesh_1.setMeshMode(MeshDisplayMode.MESH_DISPLAY_MODE_SURFACE);
+
+
+      if (p.symmetry) {
+          SymmetricRepeat symmetricRepeat_0 =
+            ((SymmetricRepeat) simulation.getTransformManager().getObject("Domain.L0 1"));
+          Mesh_1.setVisTransform(symmetricRepeat_0);
+      }
+
+      CurrentView currentView = scene.getCurrentView();
+      scene.setViewOrientation(new DoubleVector(p.viewRight), new DoubleVector(p.viewUp));
+      currentView.setInput(new DoubleVector(p.camPos), new DoubleVector(p.camFocus),
+          new DoubleVector(p.camUp), p.parallelScale, 1, 30.0);
+
+      return scene;
+  }
+
   private void CoP_Reports(CoP CoP_i)
   {
     CenterOfLoadsReport centerOfLoadsReport_3 = 
-    simulation.getReportManager().create("star.flow.CenterOfLoadsReport");
+    simulation.getReportManager().createReport(CenterOfLoadsReport.class);
 
     centerOfLoadsReport_3.setPresentationName(CoP_i.reportName);
     Units units_0 = simulation.getUnitsManager().getPreferredUnits(Dimensions.Builder().build());
@@ -538,7 +617,7 @@ public class post_processing extends StarMacro {
   private void FC_Reports(ForceCoefficient CL_i)
 {
     ForceCoefficientReport forceCoefficientReport = 
-        (ForceCoefficientReport) simulation.getReportManager().create("star.flow.ForceCoefficientReport");
+        (ForceCoefficientReport) simulation.getReportManager().createReport(ForceCoefficientReport.class);
     forceCoefficientReport.setPresentationName(CL_i.reportName);
     // direction
     Units units_0 = simulation.getUnitsManager().getPreferredUnits(Dimensions.Builder().build());

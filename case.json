@@ -1,5 +1,5 @@
 {
-  "stepFile": "CAD/IFR_AERO_CAR_v2.stp",
+  "stepFile": "CAD/IFR_AERO_CAR_v3.stp",
   "partName": "FormulaStudentCar",
   "domain": {
     "type": "half",
@@ -50,7 +50,7 @@
         "prox": 3.0,
         "growth": 1.1
       },
-      "L101": {
+      "L21": {
         "size": [0.01, 0.005],
         "pl": [5, 0.01],
         "curv": 90,
@@ -73,6 +73,12 @@
       "Plane_XY": {"min": 0.03, "max": 0.41 },
       "Plane_XZ": {"min": -0.5, "max": 0.0 },
       "Plane_YZ": {"min": -0.38, "max": 1.81 }
-    }
+    },
+    "boundaries": 
+    [
+      { "key": "bodywork", "name": "BODYWORK.L100" },
+      { "key": "wheelsL21", "name": "WHEELS.L21" },
+      { "key": "wheelsL20", "name": "WHEELS.L20" }
+    ]
   }
 }
