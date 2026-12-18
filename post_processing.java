@@ -32,6 +32,7 @@ import javax.json.JsonReader;
 import javax.json.JsonArray;
 import javax.json.JsonValue;
 
+
 /* -------------------------------------------------------------------------- */
 // post_processing.java
 public class post_processing extends StarMacro {
@@ -82,9 +83,10 @@ public class post_processing extends StarMacro {
     double[] camUp;
     double[] camFocus;
     double parallelScale;
+    String colormapName;  // null or "" means using default colormap
 
     SceneParam(String sceneName, Boundary[] boundaryName, PlaneSection[] planeName,String fieldFunction, double licLength, double licNoiseFrequency, double licIntensity, boolean symmetry, double[] viewRight, double[] viewUp, double[] camPos, double[] camUp,
-               double[] camFocus, double parallelScale)
+               double[] camFocus, double parallelScale, String colormapName)
     {
       this.sceneName = sceneName;
       this.boundaryName = boundaryName;
@@ -102,6 +104,7 @@ public class post_processing extends StarMacro {
       this.camUp = camUp;
       this.camFocus = camFocus;
       this.parallelScale = parallelScale;
+      this.colormapName = colormapName;
     }
   }
 
@@ -288,7 +291,7 @@ public class post_processing extends StarMacro {
               new double[] {0.0, 1.0, 0.0},                                  
               new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376}, 
               new double[] {0.0, 1.0, 0.0},
-              new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);       
+              new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792,"");       
         SceneParam pxz = new SceneParam("Scalar_PC_Plane_XZ_Sweep",
               new Boundary[] {}, new PlaneSection[] {Plane_XZ},
               "PressureCoefficient",1,0.317,0.449,false,
@@ -296,7 +299,7 @@ public class post_processing extends StarMacro {
               new double[] {0.0, 0.0, 1.0},   
               new double[] {-0.026332151265919118, 17.74828759089466, 1.4235777041461664},  
               new double[] {0.0, 0.0, 1.0},
-              new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792);   
+              new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792,"");   
         SceneParam pyz = new SceneParam("Scalar_PC_Plane_YZ_Sweep",
               new Boundary[] {}, new PlaneSection[] {Plane_YZ},
               "PressureCoefficient",1,0.317,0.449,true, 
@@ -304,12 +307,15 @@ public class post_processing extends StarMacro {
               new double[] {0.0, 0.0, 1.0},    
               new double[] {6.407300692987433, 0.06634924768046527, 0.7160578966233986},
               new double[] {0.0, 0.0, 1.0},
-              new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953);  
+              new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953,"");  
         Scene Scalar_PC_Plane_XY_Sweep = Scalar_Scene(pxy,config);
         Scene Scalar_PC_Plane_XZ_Sweep = Scalar_Scene(pxz,config);
         Scene Scalar_PC_Plane_YZ_Sweep = Scalar_Scene(pyz,config);
 
         // Total Pressure Coefficients for sweep planes 
+          // get colormap ""
+        simulation.get(LookupTableManager.class).importLookupTables(resolvePath("Self_CPT_3.colormap"));
+
         SceneParam tpxy = new SceneParam("Scalar_TPC_Plane_XY_Sweep",
               new Boundary[] {}, new PlaneSection[] {Plane_XY},
               "TotalPressureCoefficient",1,0.317,0.449,true,
@@ -317,7 +323,7 @@ public class post_processing extends StarMacro {
               new double[] {0.0, 1.0, 0.0},                                 
               new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376}, 
               new double[] {0.0, 1.0, 0.0},
-              new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);       
+              new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.860872377168479, "Self_CPT3");       
         SceneParam tpxz = new SceneParam("Scalar_TPC_Plane_XZ_Sweep",
               new Boundary[] {}, new PlaneSection[] {Plane_XZ},
               "TotalPressureCoefficient",1,0.317,0.449,false,
@@ -325,7 +331,7 @@ public class post_processing extends StarMacro {
               new double[] {0.0, 0.0, 1.0},    
               new double[] {-0.026332151265919118, 17.74828759089466, 1.4235777041461664}, 
               new double[] {0.0, 0.0, 1.0},
-              new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792);   
+              new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792, "Self_CPT3");   
         SceneParam tpyz = new SceneParam("Scalar_TPC_Plane_YZ_Sweep",
               new Boundary[] {}, new PlaneSection[] {Plane_YZ},
               "TotalPressureCoefficient",1,0.317,0.449,true, 
@@ -333,7 +339,7 @@ public class post_processing extends StarMacro {
               new double[] {0.0, 0.0, 1.0},   
               new double[] {6.407300692987433, 0.06634924768046527, 0.7160578966233986},  
               new double[] {0.0, 0.0, 1.0},
-              new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953);   
+              new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953, "Self_CPT3");   
         Scene Scalar_TPC_Plane_XY_Sweep=Scalar_Scene(tpxy,config);
         Scene Scalar_TPC_Plane_XZ_Sweep=Scalar_Scene(tpxz,config);
         Scene Scalar_TPC_Plane_YZ_Sweep=Scalar_Scene(tpyz,config);
@@ -346,7 +352,7 @@ public class post_processing extends StarMacro {
             new double[] {0.0, 1.0, 0.0},                                 
             new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376}, 
             new double[] {0.0, 1.0, 0.0},
-            new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);       
+            new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792,"");       
         Scene Scalar_PC_Surface=Scalar_Scene(pc_s,config);
 
         // Total Pressure Coefficients for the surface scenes
@@ -357,7 +363,7 @@ public class post_processing extends StarMacro {
             new double[] {0.0, 1.0, 0.0},                                 
             new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376}, 
             new double[] {0.0, 1.0, 0.0},
-            new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);       
+            new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792, "Self_CPT3");       
         Scene Scalar_TPC_Surface=Scalar_Scene(tpc_s,config);
 
 
@@ -369,7 +375,7 @@ public class post_processing extends StarMacro {
           new double[] {0.0, 1.0, 0.0},
           new double[] {1.966440256229979, 0.06035306756886705, 0.029999973712259376},
           new double[] {0.0, 1.0, 0.0},
-          new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792);
+          new double[] {1.966440256229979, 0.06035306756886705, 9.605823827550937},1.8608723771684792,"");
         SceneParam mxz = new SceneParam("Mesh_Plane_XZ_Sweep",
           new Boundary[] {}, new PlaneSection[] {Plane_XZ},
           "", 0, 0, 0, false,
@@ -377,7 +383,7 @@ public class post_processing extends StarMacro {
           new double[] {0.0, 0.0, 1.0},
           new double[] {-0.026332151265919118, 17.74828759089466, 1.4235777041461664},
           new double[] {0.0, 0.0, 1.0},
-          new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792);
+          new double[] {-0.026332151265919118, -0.500000057103339, 1.4235777041461664},1.8608723771684792,"");
         SceneParam myz = new SceneParam("Mesh_Plane_YZ_Sweep",
           new Boundary[] {}, new PlaneSection[] {Plane_YZ},
           "", 0, 0, 0, true,
@@ -385,7 +391,7 @@ public class post_processing extends StarMacro {
           new double[] {0.0, 0.0, 1.0},
           new double[] {6.407300692987433, 0.06634924768046527, 0.7160578966233986},
           new double[] {0.0, 0.0, 1.0},
-          new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953);
+          new double[] {-0.3861792438850876, 0.06634924768046527, 0.4916695678563186},0.5322977739075953,"");
 
         Scene Mesh_Plane_XY_Sweep = Mesh_Scene(mxy, config);
         Scene Mesh_Plane_XZ_Sweep = Mesh_Scene(mxz, config);
@@ -518,6 +524,18 @@ private void initBoundaries(JsonObject config) {
     }
     FieldFunction pressureCoefficientFunction_0 = simulation.getFieldFunctionManager().getFunction(p.fieldFunction);
       Vector_1.getColoringScalar().setFieldFunction(pressureCoefficientFunction_0);
+
+    // colormap setting
+    VectorDisplayer vectorDisplayer_1 = 
+      ((VectorDisplayer) scene.getDisplayerManager().getObject("Vector 1"));
+    Legend legend_1 = 
+      vectorDisplayer_1.getLegend();
+
+    if (p.colormapName != null && !p.colormapName.isEmpty()) {
+      LookupTable table = 
+          (LookupTable) simulation.get(LookupTableManager.class).getObject(p.colormapName);
+      legend_1.setLookupTable(table);
+    }
     //LIC Setting
     LICSettings lICSettings_0 = 
     Vector_1.getLICSettings();
@@ -565,7 +583,7 @@ private void initBoundaries(JsonObject config) {
       PartDisplayer Mesh_1 =
         ((PartDisplayer) scene.getDisplayerManager().getObject("Mesh 1"));
       Mesh_1.getInputParts().setQuery(null);
-
+      Mesh_1.setMesh(true);
       List<NamedObject> allParts = new ArrayList<>();
       if (p.boundaryName != null) {
           allParts.addAll(Arrays.asList(p.boundaryName));
